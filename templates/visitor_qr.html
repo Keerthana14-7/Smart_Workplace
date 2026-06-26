@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Visitor Check-In QR Code - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="qr-page-wrapper">
+    <div class="qr-glass-card glass-card text-center" id="qr-container-card">
+        <div class="card-header">
+            <h2>Workplace Visitor QR Code</h2>
+            <p class="text-muted">Scan the QR code below on your mobile device to open the visitor check-in registration form.</p>
+        </div>
+
+        <div class="qr-code-frame">
+            <!-- QR code generated on the fly via public open API -->
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={{ registration_url | urlencode }}&color=10-10-20&bgcolor=255-255-255" 
+                 alt="Visitor Check-in QR Code" 
+                 class="qr-code-image"
+                 id="qr-image">
+        </div>
+
+        <div class="qr-footer">
+            <div class="url-badge-label">
+                <span>Registration Link:</span>
+                <a href="{{ registration_url }}" target="_blank" class="qr-url-link" id="visitor-registration-direct-link">{{ registration_url }}</a>
+            </div>
+            <button class="btn btn-primary" onclick="window.print()" id="btn-print-qr">🖨️ Print QR Poster</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

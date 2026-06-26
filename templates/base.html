@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Workplace Management System{% endblock %}</title>
+    <!-- Modern SEO Meta Tags -->
+    <meta name="description" content="A premium Smart Workplace Management System for seat booking, meeting room scheduling, asset tracking, parking management, and visitor logging.">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Vanilla CSS Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Top Premium Navigation Bar -->
+    <header class="navbar-header">
+        <div class="navbar-container">
+            <a href="/" class="brand-logo" id="nav-brand-logo">
+                <span class="logo-accent">Smart</span>Workplace
+            </a>
+            
+            {% if session.get('user') %}
+            <nav class="main-navigation" id="main-navigation-menu">
+                {% if session['user']['role'] == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.path == '/admin' %}active{% endif %}" id="nav-admin-dashboard">Admin Panel</a>
+                    <a href="{{ url_for('security_dashboard') }}" class="nav-link {% if request.path == '/security' %}active{% endif %}" id="nav-security-dashboard">Security View</a>
+                {% elif session['user']['role'] == 'security' %}
+                    <a href="{{ url_for('security_dashboard') }}" class="nav-link {% if request.path == '/security' %}active{% endif %}" id="nav-security-dashboard">Security Console</a>
+                {% else %}
+                    <a href="{{ url_for('employee_dashboard') }}" class="nav-link {% if request.path == '/employee' %}active{% endif %}" id="nav-employee-dashboard">My Workspace</a>
+                {% endif %}
+                {% if session['user']['role'] != 'employee' %}
+                    <a href="{{ url_for('visitor_qr_page') }}" class="nav-link {% if request.path == '/visitor/qr' %}active{% endif %}" id="nav-visitor-qr">Check-in QR</a>
+                {% endif %}
+            </nav>
+
+            <div class="user-profile-section" id="user-profile-widget">
+                <div class="user-badge">
+                    <span class="user-avatar-initial">{{ session['user']['username'][0] | upper }}</span>
+                    <div class="user-info">
+                        <span class="username-text">{{ session['user']['username'] }}</span>
+                        <span class="role-pill {{ session['user']['role'] }}">{{ session['user']['role'] | upper }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm logout-btn" id="btn-logout-action">Logout</a>
+            </div>
+            {% else %}
+            <div class="navbar-actions">
+                <a href="{{ url_for('visitor_registration') }}" class="btn btn-outline btn-sm" id="btn-nav-visitor-checkin">Visitor Self Check-In</a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="app-main-content">
+        <div class="main-container">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>&copy; 2026 Smart Workplace Management System. Designed for modern offices.</p>
+    </footer>
+
+    <!-- Shared Main Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

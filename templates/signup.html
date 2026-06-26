@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Up - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="login-page-wrapper">
+    <div class="login-glass-card" id="signup-container-card">
+        <div class="card-header text-center">
+            <h1 class="h2">Create Account</h1>
+            <p class="text-muted">Register to join the workplace platform</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger" id="signup-error-alert">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">{{ error }}</div>
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('signup_view') }}" method="POST" class="auth-form" id="user-signup-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" name="username" placeholder="e.g. johndoe" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-wrapper">
+                    <input type="email" id="email" name="email" placeholder="e.g. john@workplace.com" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Register As</label>
+                <select id="role" name="role" required>
+                    <option value="employee">Employee</option>
+                    <option value="security">Security Personnel</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-signup">Register</button>
+        </form>
+
+        <div class="login-footer text-center" style="margin-top: 1.5rem; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+            <p class="text-muted">Already have an account? <a href="{{ url_for('login_view') }}" class="link-btn" style="font-weight: 600;">Sign In</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

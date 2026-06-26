@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Security Console - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="security-dashboard-container">
+    <div class="dashboard-header">
+        <div>
+            <h1>Security Visitor Dashboard</h1>
+            <p class="text-muted">Monitor check-ins, record visitor departures, and verify authorization.</p>
+        </div>
+        <div class="dashboard-actions">
+            <a href="{{ url_for('visitor_qr_page') }}" target="_blank" class="btn btn-outline btn-sm">🖨️ Print Registration QR</a>
+            <button class="btn btn-primary btn-sm" id="btn-refresh-visitors">🔄 Refresh Live Data</button>
+        </div>
+    </div>
+
+    <!-- Active/Inside Visitors Panel -->
+    <div class="glass-card visitor-live-card">
+        <div class="panel-headline">
+            <span class="live-pulse-dot"></span>
+            <h3>Active Office Visitors (Inside Building)</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Visitor Name</th>
+                        <th>Mobile Number</th>
+                        <th>Email</th>
+                        <th>Representing Company</th>
+                        <th>Purpose of Visit</th>
+                        <th>Host Employee</th>
+                        <th>Check-In Time</th>
+                        <th>Control Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="active-visitors-tbody">
+                    <!-- Populated dynamically via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Historical / Departed Visitors Log -->
+    <div class="glass-card visitor-history-card">
+        <h3>Visitor Departure Logs (Historical Archive)</h3>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Visitor Name</th>
+                        <th>Representing Company</th>
+                        <th>Purpose of Visit</th>
+                        <th>Host Employee</th>
+                        <th>Check-In Time</th>
+                        <th>Check-Out Time</th>
+                        <th>Status Status</th>
+                    </tr>
+                </thead>
+                <tbody id="historical-visitors-tbody">
+                    <!-- Populated dynamically via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include Security Dashboard Operations scripts -->
+<script src="{{ url_for('static', filename='js/security.js') }}"></script>
+{% endblock %}

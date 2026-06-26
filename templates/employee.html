@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Dashboard - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="employee-dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1>Workplace Booking & Services</h1>
+            <p class="text-muted">Select booking dates to reserve desks, parking spots, or meeting spaces.</p>
+        </div>
+        <!-- Global Date Picker for Bookings -->
+        <div class="global-date-picker glass-card">
+            <label for="booking-date-select">Select Date:</label>
+            <input type="date" id="booking-date-select" required>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tab-navigation" id="employee-tabs">
+        <button class="tab-btn active" data-tab="floor-map-view" id="tab-btn-map">Desk Floor Map</button>
+        <button class="tab-btn" data-tab="room-booker" id="tab-btn-rooms">Meeting Rooms</button>
+        <button class="tab-btn" data-tab="parking-booker" id="tab-btn-parking">Parking Booking</button>
+        <button class="tab-btn" data-tab="my-assets" id="tab-btn-myassets">My Assigned Assets</button>
+    </div>
+
+    <!-- TAB 1: DESK FLOOR MAP -->
+    <div class="tab-content active" id="tab-floor-map-view">
+        <div class="floor-map-grid">
+            
+            <!-- Canvas Map Panel -->
+            <div class="canvas-workspace-card glass-card">
+                <div class="workspace-header">
+                    <h3>Desk Reservation Map</h3>
+                    <div class="color-indicators-legend">
+                        <span class="legend-item"><span class="indicator-dot available"></span> Available</span>
+                        <span class="legend-item"><span class="indicator-dot booked"></span> Booked</span>
+                        <span class="legend-item"><span class="indicator-dot reserved"></span> Reserved</span>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="floor-viewer-canvas" width="800" height="500"></canvas>
+                    <div class="canvas-placeholder-msg" id="viewer-canvas-placeholder-msg">
+                        <p>Loading workplace floor map layout...</p>
+                    </div>
+                </div>
+                <div class="canvas-status-bar">
+                    <span class="text-info">💡 Hover over desks to see descriptions. Click an available desk (Green) to book it, or click your booked desk (Red) to cancel.</span>
+                </div>
+            </div>
+
+            <!-- Detail card for current desk state -->
+            <div class="glass-card desk-details-sidebar" id="desk-details-sidebar">
+                <h3>Selection Details</h3>
+                <div class="empty-properties-state" id="desk-details-empty">
+                    <p class="text-muted">Click any seat on the floor map to review information or toggle reservation status.</p>
+                </div>
+                
+                <div class="desk-info-panel" id="desk-info-panel" style="display: none;">
+                    <div class="details-list">
+                        <div class="detail-row">
+                            <span class="label">Desk Name:</span>
+                            <strong id="detail-desk-name">-</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span class="label">Status:</span>
+                            <span id="detail-desk-status-badge" class="badge">-</span>
+                        </div>
+                        <div class="detail-row" id="detail-desk-booker-row" style="display: none;">
+                            <span class="label">Booked By:</span>
+                            <span id="detail-desk-booker">-</span>
+                        </div>
+                        <div class="detail-row-column" id="detail-desk-assets-row" style="margin-top: 1rem; border-top: 1px dashed rgba(255,255,255,0.06); padding-top: 0.75rem;">
+                            <span class="label" style="display: block; font-size: 0.85rem; margin-bottom: 0.25rem; color: var(--text-muted);">Assets at this Seat:</span>
+                            <div id="detail-desk-assets-list" style="font-size: 0.85rem; color: #ffffff; font-weight: 500;">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="desk-action-buttons">
+                        <button class="btn btn-primary btn-block btn-lg" id="btn-book-selected-desk" style="display: none;">Reserve Desk</button>
+                        <button class="btn btn-danger btn-block btn-lg" id="btn-cancel-selected-desk" style="display: none;">Cancel Reservation</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: MEETING ROOMS -->
+    <div class="tab-content" id="tab-room-booker">
+        <div class="two-column-layout">
+            
+            <!-- Rooms Catalog and Daily Schedules -->
+            <div class="main-column-card">
+                
+                <!-- Daily Bookings list -->
+                <div class="glass-card resource-segment-card">
+                    <h3>Room Booking Schedules for <span class="selected-date-display">Today</span></h3>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Room Name</th>
+                                    <th>Reserved By</th>
+                                    <th>Time Interval</th>
+                                    <th>Purpose</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="room-bookings-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Rooms List -->
+                <div class="glass-card resource-segment-card">
+                    <h3>Available Rooms & Capacities</h3>
+                    <div class="rooms-grid-list" id="employee-rooms-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Request Form -->
+            <div class="sidebar-column-cards">
+                <div class="glass-card panel-card">
+                    <h3>Request Room Reservation</h3>
+                    <form id="employee-book-room-form">
+                        <div class="form-group">
+                            <label for="room-select-input">Select Room</label>
+                            <select id="room-select-input" required>
+                                <option value="">-- Choose Meeting Room --</option>
+                                <!-- Loaded dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="room-book-date">Reservation Date</label>
+                            <input type="date" id="room-book-date" readonly required>
+                        </div>
+                        <div class="form-group row-inline">
+                            <div>
+                                <label for="room-start-time">Start Time</label>
+                                <input type="time" id="room-start-time" step="900" required>
+                            </div>
+                            <div>
+                                <label for="room-end-time">End Time</label>
+                                <input type="time" id="room-end-time" step="900" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="room-booking-purpose">Purpose of Booking</label>
+                            <input type="text" id="room-booking-purpose" placeholder="e.g. Weekly Standup, Client Review" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Confirm Room Booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: PARKING BOOKING -->
+    <div class="tab-content" id="tab-parking-booker">
+        <div class="floor-map-grid">
+            
+            <!-- Canvas Map Panel -->
+            <div class="canvas-workspace-card glass-card">
+                <div class="workspace-header">
+                    <h3>Parking Slots Reservation Map</h3>
+                    <div class="color-indicators-legend">
+                        <span class="legend-item"><span class="indicator-dot available"></span> Available</span>
+                        <span class="legend-item"><span class="indicator-dot booked"></span> Booked</span>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="parking-viewer-canvas" width="800" height="500"></canvas>
+                    <div class="canvas-placeholder-msg" id="parking-viewer-placeholder-msg">
+                        <p>Loading parking slots map layout...</p>
+                    </div>
+                </div>
+                <div class="canvas-status-bar">
+                    <span class="text-info">💡 Hover over slots to see labels. Click an available slot (Green) to book it, or click your booked slot (Red) to cancel.</span>
+                </div>
+            </div>
+
+            <!-- Detail card for current parking slot state -->
+            <div class="glass-card desk-details-sidebar" id="parking-details-sidebar">
+                <h3>Slot Details</h3>
+                <div class="empty-properties-state" id="parking-details-empty">
+                    <p class="text-muted">Click any parking slot on the map to review details or reserve.</p>
+                </div>
+                
+                <div class="desk-info-panel" id="parking-info-panel" style="display: none;">
+                    <div class="details-list">
+                        <div class="detail-row">
+                            <span class="label">Slot Number:</span>
+                            <strong id="detail-parking-number">-</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span class="label">Slot Type:</span>
+                            <span id="detail-parking-type" class="badge badge-success">-</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="label">Status:</span>
+                            <span id="detail-parking-status-badge" class="badge">-</span>
+                        </div>
+                        <div class="detail-row" id="detail-parking-booker-row" style="display: none;">
+                            <span class="label">Booked By:</span>
+                            <span id="detail-parking-booker">-</span>
+                        </div>
+                    </div>
+                    
+                    <div class="desk-action-buttons">
+                        <button class="btn btn-primary btn-block btn-lg" id="btn-book-selected-parking" style="display: none;">Reserve Parking Slot</button>
+                        <button class="btn btn-danger btn-block btn-lg" id="btn-cancel-selected-parking" style="display: none;">Cancel Reservation</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: MY ASSIGNED ASSETS -->
+    <div class="tab-content" id="tab-my-assets">
+        <div class="glass-card full-width-history-card">
+            <h3>My Handed Equipment / Assets</h3>
+            <p class="text-muted">Below is a list of physical IT assets currently checked out under your account. To return equipment, please submit them to the IT admin team.</p>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Serial Number</th>
+                            <th>Equipment Type</th>
+                            <th>Model / Specifications</th>
+                            <th>Assigned Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employee-assets-tbody">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const LOGGED_IN_USER_ID = {{ session['user']['id'] }};
+    const LOGGED_IN_USER_NAME = "{{ session['user']['username'] }}";
+</script>
+<!-- Include Employee Interactive Canvas scripts -->
+<script src="{{ url_for('static', filename='js/employee.js') }}"></script>
+{% endblock %}

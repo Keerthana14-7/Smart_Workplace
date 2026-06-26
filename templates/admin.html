@@ -1,0 +1,410 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard-container">
+    <!-- Admin Header -->
+    <div class="dashboard-header">
+        <div>
+            <h1>Admin Management Console</h1>
+            <p class="text-muted">Configure layouts, assets, meeting rooms, and office resources.</p>
+        </div>
+    </div>
+
+    <!-- Admin Tabs -->
+    <div class="tab-navigation" id="admin-tabs">
+        <button class="tab-btn active" data-tab="floor-designer" id="tab-btn-designer">Floor Map Designer</button>
+        <button class="tab-btn" data-tab="parking-designer" id="tab-btn-parking-designer">Parking Designer</button>
+        <button class="tab-btn" data-tab="asset-manager" id="tab-btn-assets">Assets Manager</button>
+        <button class="tab-btn" data-tab="resources-manager" id="tab-btn-resources">Rooms & Parking</button>
+    </div>
+
+    <!-- TAB 1: FLOOR MAP DESIGNER -->
+    <div class="tab-content active" id="tab-floor-designer">
+        <div class="designer-layout-grid">
+            
+            <!-- Canvas Canvas Wrapper -->
+            <div class="canvas-workspace-card glass-card">
+                <div class="workspace-header">
+                    <h3>Interactive Floor Layout</h3>
+                    <div class="workspace-actions">
+                        <label class="btn btn-outline btn-sm file-upload-label" for="floor-map-uploader">
+                            📁 Upload Background Map
+                        </label>
+                        <input type="file" id="floor-map-uploader" accept="image/*" style="display: none;">
+                        <button class="btn btn-secondary btn-sm" id="btn-add-seat-editor">+ Add Seat</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-add-room-editor">+ Add Meeting Room</button>
+                        <button class="btn btn-primary btn-sm" id="btn-save-layout">💾 Save Positions</button>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="floor-editor-canvas" width="800" height="500"></canvas>
+                    <div class="canvas-placeholder-msg" id="canvas-placeholder-msg">
+                        <p>No floor plan image uploaded yet. Draw elements on a blank grid, or upload an image above to overlay elements.</p>
+                    </div>
+                </div>
+                <div class="canvas-status-bar">
+                    <span id="canvas-coordinates">X: 0, Y: 0</span>
+                    <span class="text-info">💡 Drag elements to move. Click to edit properties in the sidebar.</span>
+                </div>
+            </div>
+
+            <!-- Properties Panel (Sidebar inspector) -->
+            <div class="properties-sidebar glass-card" id="properties-panel">
+                <h3>Element Properties</h3>
+                <div class="empty-properties-state" id="properties-empty-state">
+                    <p class="text-muted">Click a seat or meeting room on the canvas to inspect and edit details.</p>
+                </div>
+                
+                <!-- Seat Properties Form (Hidden by default) -->
+                <div class="property-form-wrapper" id="seat-properties-form" style="display: none;">
+                    <div class="form-group">
+                        <label for="seat-prop-name">Seat Name / Number</label>
+                        <input type="text" id="seat-prop-name" placeholder="e.g. Seat A-12">
+                    </div>
+                    <div class="form-group">
+                        <label for="seat-prop-status">Administrative Status</label>
+                        <select id="seat-prop-status">
+                            <option value="available">Available (Green)</option>
+                            <option value="reserved">Reserved (Yellow)</option>
+                        </select>
+                    </div>
+                    <div class="form-group row-inline">
+                        <div>
+                            <label>X coordinate</label>
+                            <input type="number" id="seat-prop-x" readonly>
+                        </div>
+                        <div>
+                            <label>Y coordinate</label>
+                            <input type="number" id="seat-prop-y" readonly>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-block" id="btn-delete-seat-prop">Delete Seat</button>
+                </div>
+
+                <!-- Room Properties Form (Hidden by default) -->
+                <div class="property-form-wrapper" id="room-properties-form" style="display: none;">
+                    <div class="form-group">
+                        <label for="room-prop-name">Room Name</label>
+                        <input type="text" id="room-prop-name" placeholder="e.g. Conference Room A">
+                    </div>
+                    <div class="form-group">
+                        <label for="room-prop-capacity">Room Capacity</label>
+                        <input type="number" id="room-prop-capacity" min="1" max="100">
+                    </div>
+                    <div class="form-group row-inline">
+                        <div>
+                            <label>Width (px)</label>
+                            <input type="number" id="room-prop-w" min="40" max="400">
+                        </div>
+                        <div>
+                            <label>Height (px)</label>
+                            <input type="number" id="room-prop-h" min="40" max="400">
+                        </div>
+                    </div>
+                    <div class="form-group row-inline">
+                        <div>
+                            <label>X coordinate</label>
+                            <input type="number" id="room-prop-x" readonly>
+                        </div>
+                        <div>
+                            <label>Y coordinate</label>
+                            <input type="number" id="room-prop-y" readonly>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-block" id="btn-delete-room-prop">Delete Room</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: ASSET MANAGER -->
+    <div class="tab-content" id="tab-asset-manager">
+        <div class="two-column-layout">
+            
+            <!-- Asset Lists -->
+            <div class="main-column-card glass-card">
+                <div class="workspace-header">
+                    <h3>Asset Inventory</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="table-admin-assets">
+                        <thead>
+                            <tr>
+                                <th>Serial Number</th>
+                                <th>Asset Type</th>
+                                <th>Model Name</th>
+                                <th>Status</th>
+                                <th>Current Holder</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assets-list-tbody">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Asset Operations Card -->
+            <div class="sidebar-column-cards">
+                
+                <!-- Add/Edit Asset Form -->
+                <div class="glass-card panel-card">
+                    <h3 id="asset-form-title">Register New Asset</h3>
+                    <form id="admin-asset-form">
+                        <input type="hidden" id="asset-form-id">
+                        <div class="form-group">
+                            <label for="asset-serial">Serial Number</label>
+                            <input type="text" id="asset-serial" placeholder="e.g. SN-LAP-1020" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-type">Asset Type</label>
+                            <select id="asset-type" required>
+                                <option value="laptop">Laptop</option>
+                                <option value="desktop">Desktop</option>
+                                <option value="monitor">Monitor</option>
+                                <option value="keyboard">Keyboard</option>
+                                <option value="mouse">Mouse</option>
+                                <option value="printer">Printer</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-model">Model Name</label>
+                            <input type="text" id="asset-model" placeholder="e.g. Dell Latitude 5420" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="asset-seat">Located at Seat</label>
+                            <select id="asset-seat">
+                                <option value="">-- None (Unassigned) --</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group" id="asset-form-status-group" style="display: none;">
+                            <label for="asset-status">Status</label>
+                            <select id="asset-status">
+                                <option value="available">Available</option>
+                                <option value="maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                        <div class="form-actions-row">
+                            <button type="submit" class="btn btn-primary" id="btn-save-asset">Register</button>
+                            <button type="button" class="btn btn-outline" id="btn-cancel-asset-edit" style="display: none;">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Assignment Form -->
+                <div class="glass-card panel-card">
+                    <h3>Assign Available Asset</h3>
+                    <form id="admin-assign-asset-form">
+                        <div class="form-group">
+                            <label for="assign-asset-select">Select Asset</label>
+                            <select id="assign-asset-select" required>
+                                <option value="">-- Select Available Asset --</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="assign-employee-select">Select Employee</label>
+                            <select id="assign-employee-select" required>
+                                <option value="">-- Select Employee --</option>
+                                {% for u in users %}
+                                    {% if u.role == 'employee' %}
+                                        <option value="{{ u.id }}">{{ u.username }} ({{ u.email }})</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="assign-notes">Notes / Details</label>
+                            <textarea id="assign-notes" rows="2" placeholder="e.g. Desk assigned, temporary deployment"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-block">Assign Asset</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Asset History Log (Full width card below) -->
+        <div class="glass-card full-width-history-card">
+            <h3>Asset Allocation History Log</h3>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date Assigned</th>
+                            <th>Date Returned</th>
+                            <th>Serial Number</th>
+                            <th>Model</th>
+                            <th>Asset Type</th>
+                            <th>Assigned Employee</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assets-history-tbody">
+                        <!-- Populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: MEETING ROOMS & PARKING -->
+    <div class="tab-content" id="tab-resources-manager">
+        <div class="two-column-layout">
+            
+            <!-- Rooms List & Parking Slots List -->
+            <div class="main-column-card">
+                
+                <!-- Rooms Table -->
+                <div class="glass-card resource-segment-card">
+                    <h3>Meeting Rooms Inventory</h3>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Room ID</th>
+                                    <th>Room Name</th>
+                                    <th>Seating Capacity</th>
+                                    <th>Map Location (X, Y)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-rooms-tbody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Parking Table -->
+                <div class="glass-card resource-segment-card">
+                    <h3>Parking Slots Inventory</h3>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Slot ID</th>
+                                    <th>Slot Number</th>
+                                    <th>Vehicle Type</th>
+                                    <th>Base Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-parking-tbody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Creation Forms Column -->
+            <div class="sidebar-column-cards">
+                
+                <!-- Create Parking Slot Form -->
+                <div class="glass-card panel-card">
+                    <h3>Create Parking Slot</h3>
+                    <form id="admin-create-parking-form">
+                        <div class="form-group">
+                            <label for="parking-create-number">Slot Number / Name</label>
+                            <input type="text" id="parking-create-number" placeholder="e.g. P-CAR-45" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="parking-create-type">Slot Vehicle Type</label>
+                            <select id="parking-create-type" required>
+                                <option value="car">Car Slot</option>
+                                <option value="bike">Bike Slot</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-block">Add Parking Slot</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: PARKING MAP DESIGNER -->
+    <div class="tab-content" id="tab-parking-designer">
+        <div class="designer-layout-grid">
+            
+            <!-- Canvas Canvas Wrapper -->
+            <div class="canvas-workspace-card glass-card">
+                <div class="workspace-header">
+                    <h3>Interactive Parking Layout</h3>
+                    <div class="workspace-actions">
+                        <label class="btn btn-outline btn-sm file-upload-label" for="parking-map-uploader">
+                            📁 Upload Parking Map
+                        </label>
+                        <input type="file" id="parking-map-uploader" accept="image/*" style="display: none;">
+                        <button class="btn btn-secondary btn-sm" id="btn-add-car-slot">+ Add Car Slot</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-add-bike-slot">+ Add Bike Slot</button>
+                        <button class="btn btn-primary btn-sm" id="btn-save-parking-layout">💾 Save Parking Layout</button>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="parking-editor-canvas" width="800" height="500"></canvas>
+                    <div class="canvas-placeholder-msg" id="parking-canvas-placeholder-msg">
+                        <p>No parking plan image uploaded yet. Draw elements on a blank grid, or upload an image above to overlay elements.</p>
+                    </div>
+                </div>
+                <div class="canvas-status-bar">
+                    <span id="parking-canvas-coordinates">X: 0, Y: 0</span>
+                    <span class="text-info">💡 Drag elements to move. Click to edit properties in the sidebar.</span>
+                </div>
+            </div>
+
+            <!-- Properties Panel (Sidebar inspector) -->
+            <div class="properties-sidebar glass-card" id="parking-properties-panel">
+                <h3>Parking Slot Properties</h3>
+                <div class="empty-properties-state" id="parking-properties-empty-state">
+                    <p class="text-muted">Click a parking slot on the canvas to inspect and edit details.</p>
+                </div>
+                
+                <!-- Parking Slot Properties Form -->
+                <div class="property-form-wrapper" id="parking-slot-properties-form" style="display: none;">
+                    <div class="form-group">
+                        <label for="parking-prop-number">Slot Number</label>
+                        <input type="text" id="parking-prop-number" placeholder="e.g. P-CAR-01">
+                    </div>
+                    <div class="form-group">
+                        <label for="parking-prop-type">Slot Vehicle Type</label>
+                        <select id="parking-prop-type">
+                            <option value="car">Car Slot (Car shape)</option>
+                            <option value="bike">Bike Slot (Bike shape)</option>
+                        </select>
+                    </div>
+                    <div class="form-group row-inline">
+                        <div>
+                            <label>Width (px)</label>
+                            <input type="number" id="parking-prop-w" readonly>
+                        </div>
+                        <div>
+                            <label>Height (px)</label>
+                            <input type="number" id="parking-prop-h" readonly>
+                        </div>
+                    </div>
+                    <div class="form-group row-inline">
+                        <div>
+                            <label>X coordinate</label>
+                            <input type="number" id="parking-prop-x" readonly>
+                        </div>
+                        <div>
+                            <label>Y coordinate</label>
+                            <input type="number" id="parking-prop-y" readonly>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-block" id="btn-delete-parking-slot-prop">Delete Slot</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Include Layout Designer Canvas Logic -->
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

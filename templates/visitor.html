@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}Visitor Check-In - Smart Workplace{% endblock %}
+
+{% block content %}
+<div class="visitor-form-wrapper">
+    <div class="visitor-glass-card glass-card" id="visitor-form-container">
+        
+        <!-- Registration Form State -->
+        <div id="visitor-registration-view">
+            <div class="card-header text-center">
+                <h2>Visitor Check-In Registration</h2>
+                <p class="text-muted">Please fill in your details to record your arrival. Your host will be notified.</p>
+            </div>
+            
+            <div class="alert alert-danger" id="visitor-error-alert" style="display: none;">
+                <span class="alert-icon">⚠️</span>
+                <div class="alert-content" id="visitor-error-msg">Error details here.</div>
+            </div>
+
+            <form id="visitor-checkin-form" class="checkin-form">
+                <div class="form-group">
+                    <label for="visitor-name">Full Name</label>
+                    <input type="text" id="visitor-name" placeholder="e.g. John Doe" required>
+                </div>
+                
+                <div class="form-group row-inline">
+                    <div>
+                        <label for="visitor-mobile">Mobile Number</label>
+                        <input type="tel" id="visitor-mobile" placeholder="e.g. +1 555-0199" required>
+                    </div>
+                    <div>
+                        <label for="visitor-email">Email Address</label>
+                        <input type="email" id="visitor-email" placeholder="e.g. john@company.com" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="visitor-company">Company / Organization</label>
+                    <input type="text" id="visitor-company" placeholder="e.g. Acme Corp" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="visitor-purpose">Purpose of Visit</label>
+                    <input type="text" id="visitor-purpose" placeholder="e.g. Project Alignment Meeting, IT Maintenance" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="visitor-host">Host Employee</label>
+                    <select id="visitor-host" required>
+                        <option value="">-- Select Host --</option>
+                        {% for host in hosts %}
+                            <option value="{{ host.id }}">{{ host.username }} ({{ host.email }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-visitor">Complete Check-In</button>
+            </form>
+        </div>
+
+        <!-- Success Confirmation State (Hidden initially) -->
+        <div id="visitor-success-view" style="display: none;" class="text-center">
+            <div class="success-icon-wrapper animate-pop">
+                <div class="success-circle">
+                    <span class="checkmark">✓</span>
+                </div>
+            </div>
+            <h2>Registration Successful!</h2>
+            <p class="text-muted">Your arrival has been recorded. Please wait in the lobby; your host will receive you shortly.</p>
+            
+            <div class="success-details-summary">
+                <div class="summary-line"><span>Visitor:</span> <strong id="success-summary-name">-</strong></div>
+                <div class="summary-line"><span>Company:</span> <span id="success-summary-company">-</span></div>
+                <div class="summary-line"><span>Arrival Time:</span> <span id="success-summary-time">-</span></div>
+                <div class="summary-line"><span>Status:</span> <span class="badge badge-success">Inside</span></div>
+            </div>
+
+            <button class="btn btn-outline" id="btn-visitor-reset" style="margin-top: 1.5rem;">New Check-in</button>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const checkinForm = document.getElementById('visitor-checkin-form');
+        const regView = document.getElementById('visitor-registration-view');
+        const successView = document.getElementById('visitor-success-view');
+        const errorAlert = document.getElementById('visitor-error-alert');
+        const errorMsg = document.getElementById('visitor-error-msg');
+        
+        // Form submission handler
+        checkinForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorAlert.style.display = 'none';
+
+            const payload = {
+                name: document.getElementById('visitor-name').value.strip ? document.getElementById('visitor-name').value.strip() : document.getElementById('visitor-name').value.trim(),
+                mobile: document.getElementById('visitor-mobile').value.trim(),
+                email: document.getElementById('visitor-email').value.trim(),
+                company: document.getElementById('visitor-company').value.trim(),
+                purpose: document.getElementById('visitor-purpose').value.trim(),
+                host_employee_id: parseInt(document.getElementById('visitor-host').value)
+            };
+
+            try {
+                const response = await fetch('/api/visitors/checkin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Populate success page data
+                    document.getElementById('success-summary-name').textContent = payload.name;
+                    document.getElementById('success-summary-company').textContent = payload.company;
+                    
+                    const now = new Date();
+                    document.getElementById('success-summary-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    
+                    // Toggle view
+                    regView.style.display = 'none';
+                    successView.style.display = 'block';
+                    checkinForm.reset();
+                } else {
+                    errorMsg.textContent = data.error || 'Failed to register check-in.';
+                    errorAlert.style.display = 'flex';
+                }
+            } catch (err) {
+                console.error(err);
+                errorMsg.textContent = 'Network or connection error. Please try again.';
+                errorAlert.style.display = 'flex';
+            }
+        });
+
+        // Reset check-in form button
+        document.getElementById('btn-visitor-reset').addEventListener('click', () => {
+            successView.style.display = 'none';
+            regView.style.display = 'block';
+        });
+    });
+</script>
+{% endblock %}
